@@ -1,0 +1,25 @@
+# Build output: python tools/build_all.py regenerates all of it, including the skin and its previews' source
+build/
+dist/
+release/
+skins/
+
+# Companion plugins in subfolders build the same way
+*/build/
+*/skins/
+
+# Your own Supernova II OS EPROM images never go in the repo (tests read them from HN_ROM_ZIP, where they are)
+*.bin
+*.BIN
+/*.zip
+ROM/
+ROMs/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS cruft
+.DS_Store
+Thumbs.db
+desktop.ini

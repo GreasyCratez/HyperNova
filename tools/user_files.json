@@ -1,0 +1,24 @@
+[
+  {
+    "path": "ROM",
+    "label": "Supernova II OS EPROM images",
+    "description": "Your own Supernova II OS EPROM images: the 1 MB .bin files, or a .zip that holds them. HyperNova ships no ROM data; it imports the factory programs from these once.",
+    "hint": "Then open HyperNova's ROM page (PROGRAM key, third press), pick the file with rom file and press import rom. The banks are stored in ROMs/HyperNova/banks.dat on the same drive, so the images are not needed afterwards.",
+    "rules": [
+      {
+        "label": "EPROM image (.bin)",
+        "ext": [".bin"],
+        "size": 1048576,
+        "unverified": true,
+        "note": "Only the size can be checked here. HyperNova recognises the OS images by their byte sum: its ROM page says which ones it imported."
+      },
+      {
+        "label": "EPROM pack (.zip)",
+        "ext": [".zip"],
+        "header_hex": "504b0304",
+        "unverified": true,
+        "note": "A zip of the 1 MB .bin images. HyperNova reads the ones it recognises from it: its ROM page says which ones it imported."
+      }
+    ]
+  }
+]

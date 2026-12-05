@@ -1,0 +1,15 @@
+{
+  "name": "HyperNova",
+  "manufacturer": "GreasyCratez",
+  "version": "0.1.6",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "HpNv",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/hypernova-arm32.so",
+  "file64": "VST/hypernova-arm64.so",
+  "description": "Polyphonic analogue-modelling synth in the style of the Supernova II: three oscillators with virtual sync, skew, formant and hardness, ring mod and FM, 12/18/24 dB and dual special filters, three envelopes, two LFOs, arpeggiator and the seven-effect section. Imports the factory programs from your own Supernova II OS EPROM images.",
+  "license": "MIT"
+}
