@@ -198,6 +198,13 @@ release zips ([docs/RELEASING.md](docs/RELEASING.md)).
 The ROM tests use your own images: set `HN_ROM_ZIP=<your .zip or .bin>`. The tests read the file where it is and
 write nothing from it into the repo. [docs/ROM-FORMAT.md](docs/ROM-FORMAT.md) describes the ROM layout.
 
+## Contact
+
+Found a bug? Open an issue here with the plugin version, your MPC model and MPC OS version.
+Anything else: [support@greasy.wtf](mailto:support@greasy.wtf). Announcements:
+[X @GreasyCratez](https://x.com/GreasyCratez) and [Instagram @greasy.wtf](https://instagram.com/greasy.wtf).
+All GreasyCratez plugins: [greasy.wtf/?Cratez](https://greasy.wtf/?Cratez).
+
 ## Licence
 
 MIT ([LICENSE](LICENSE)). All code was written for this project. The zip inflater follows RFC 1951. No ROM or other data
