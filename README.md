@@ -166,6 +166,16 @@ a row on the screen (left to right); on column pages it is a column (top to bott
 | feedback | dry level | hf damp |
 | hf damp | | wheel |
 
+**STEREO** (columns)
+
+| pan | routing | output |
+|---|---|---|
+| pan | FX morph | balance |
+| pan speed | dry level | output width |
+| pan depth | | |
+
+Pan Sync and Pan Effects are on the same tab. Balance and Output Width act on the final dry and wet mix.
+
 PROGRAM mode (track) Q-Links: 1-4 filter frequency, resonance, overdrive, env 2 > frequency; 5-8 envelope 1 ADSR;
 9-12 envelope 2 ADSR; 13-16 portamento, chorus level, delay level, reverb level.
 
@@ -186,8 +196,8 @@ From [tested.json](tested.json):
 |---|---|---|---|
 | 0.1.5 | MPC Key 61 | 3.10.1.12 | 2026-12-05 |
 
-Version 0.1.6 is built and tested on a computer (DSP tests, Akai SDK validation, host simulator). It was not run on an
-MPC. The changes from 0.1.5 to 0.1.6 are below.
+Version 0.2.0 passed desktop DSP and ROM tests, Akai SDK validation, and the host simulator. Windows editor
+snapshots cover all 21 tabs. Hardware testing for 0.2.0 is pending.
 
 ## Build from source
 
@@ -217,6 +227,13 @@ Supernova is a trademark of its owner. HyperNova is not affiliated with or endor
 hardware, Akai Professional or inMusic.
 
 ## Changes
+
+**0.2.0**
+
+* Centered Init, corrected the pan endpoints, and adjusted stereo reverb and rotary returns.
+* Added Pan Sync, Pan Effects, and post-effects Balance and Output Width on FX > STEREO.
+* Restored FX Morph, Dry Level across all routings, and the stored delay ratios from the ROM banks.
+  Older exported MPC preset files can be refreshed by importing the EPROM pack again.
 
 **0.1.6** (not run on an MPC yet)
 * The menus open HyperNova's own lists. The MPC's menu overlay shows empty rows for a third-party plugin

@@ -292,14 +292,14 @@ U("dlfb", "Delay Fdbk", ("R", 279), 20)
 U("dldamp", "Delay Damp", ("R", 280), 20)
 U("dlwidth", "Delay Width", ("R", 282), 127)
 CH("dlsync", "Delay Sync", SYNC, ("R", 283, 0), 7)
-CH("dlratio", "Delay Ratio", DELAY_RATIOS, None, 0)
+CH("dlratio", "Delay Ratio", DELAY_RATIOS, None, 0, fn="dlratio")
 U("rvsend", "Reverb Level", ("R", 265), 0)
 BI("rvwh", "Reverb Wheel", ("R", 266))
 U("rvdecay", "Reverb Decay", ("R", 267), 80)
 U("rvdamp", "Reverb Damp", ("R", 268), 20)
 CH("rvtype", "Reverb Type", REVERBS, ("RB", 269, 3, 15), 9)
 CH("rver", "Early Refl", [str(i) for i in range(8)], ("RB", 269, 0, 7), 6)
-BI("pan", "Pan", ("R", 261), 62)
+BI("pan", "Pan", ("R", 261))
 CH("pantype", "Pan Type", ["Autopan", "Tremolo", "L-R", "R-L"], ("R", 264, 55), 0)
 U("panspd", "Pan Speed", ("R", 262), 34)
 U("pandep", "Pan Depth", ("R", 263), 0)
@@ -318,9 +318,17 @@ SW("bankup", "Bank +", None, 0, plugin=True)
 MENUS = ["ftype", "l1sync", "l1dsync", "l1dmode", "l2sync", "l2dsync", "l2dmode", "arpbank", "arpvel", "arpquant",
          "arpltype", "glide", "portype", "pormode", "polymode", "oscmode", "fxcfg", "combsync", "chsync", "chwmode",
          "dlsync", "dlratio", "rvtype", "rver"]
-CH("uiopen", "Open List", ["Closed"] + [p["name"] for m in MENUS for p in PARAMS if p["id"] == m], None, 0, plugin=True)
+CH("uiopen", "Open List", ["Closed"], None, 0, plugin=True)
+
+# 0.2.0: append controls so older projects and automation retain their parameter indices.
+CH("pansync", "Pan Sync", SYNC, None)
+SW("panfx", "Pan Effects", None)
+BI("outbal", "Balance", None, plugin=True)
+_add("outwidth", "Output Width", "int", 0, 200, 100, disp="n", plugin=True)
+MENUS.append("pansync")
 
 IDX ={p["id"]: i for i, p in enumerate(PARAMS)}
+PARAMS[IDX["uiopen"]].update(choices=["Closed"] + [PARAMS[IDX[m]]["name"] for m in MENUS], hi=len(MENUS))
 
 # ---------------------------------------------------------------------------------------------------------------
 # Screen: six function keys (all visible at once on the MPC), each a section of the Supernova II panel, with
@@ -419,6 +427,10 @@ PAGES = [
          groups=[("delay", ["dlsend", "dltime", "dlfb", "dldamp"]),
                  ("delay 2", ["dlwidth", "dlwh", "fxdry"]),
                  ("reverb", ["rvsend", "rvdecay", "rvdamp", "rvwh"])]),
+    dict(key="FX", tab="STEREO", title="Stereo routing", dir="Column", lay="stereo",
+         groups=[("pan", ["pan", "panspd", "pandep"]),
+                 ("routing", ["fxmorph", "fxdry"]),
+                 ("output", ["outbal", "outwidth"])]),
 ]
 
 PROGRAM_QLINKS = ["ffreq", "fres", "fdrive", "ffe2", "e1a", "e1d", "e1s", "e1r", "e2a", "e2d", "e2s", "e2r",
@@ -448,7 +460,7 @@ def check():
         assert sum(1 for pg in PAGES if pg["key"] == k) <= 8, k
     for pid in PROGRAM_QLINKS:
         assert pid in IDX, pid
-    assert PARAMS[-1]["id"] == "uiopen" and len(PARAMS[-1]["choices"]) == len(MENUS) + 1 and len(set(MENUS)) == len(MENUS)
+    assert len(PARAMS[IDX["uiopen"]]["choices"]) == len(MENUS) + 1 and len(set(MENUS)) == len(MENUS)
     for pid in MENUS:
         assert PARAMS[IDX[pid]]["kind"] == "choice", pid
     return len(PARAMS)

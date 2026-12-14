@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "hypernova",
+  "kind": "instrument",
+  "style": "polysynth",
+  "family": "Synth",
+  "tags": ["virtual-analog", "supernova-style", "rom-import", "arpeggiator", "unison", "fm"],
+  "clap": ["instrument", "synthesizer", "stereo"],
+  "vst3": "Instrument|Synth"
+}

@@ -519,9 +519,21 @@ def lay_dlyrev(L):
     L.menu("rver", COLX[3], 182, 210, "early reflections")
 
 
+def lay_stereo(L):
+    side_block(L, "pan mode")
+    for i, t in enumerate(("autopan", "tremolo", "L - R", "R - L")):
+        L.oval("pantype", 122, 54 + i * 108, t, idx=i)
+    knob_panels(L, [(c, c, name) for c, (name, _) in enumerate(L.pg["groups"])])
+    L.menu("pansync", COLX[0], ROWS4[3], 200, "pan sync")
+    L.menu("fxcfg", COLX[1], ROWS4[2], 200, "config (routing)")
+    L.block(1019, 8, 1270, 620, "FX")
+    L.oval("panfx", COLX[3], 54, "pan effects")
+    L.oval("fxbypass", COLX[3], 162, "bypass")
+
+
 LAYOUTS = {"osc": lay_osc, "matrix": lay_matrix, "mixer": lay_mixer, "filter": lay_filter, "fltmod": lay_fltmod,
            "lfo": lay_lfo, "env": lay_env, "arp": lay_arp, "program": lay_program, "rom": lay_rom,
-           "disteq": lay_disteq, "chorus": lay_chorus, "dlyrev": lay_dlyrev}
+           "disteq": lay_disteq, "chorus": lay_chorus, "dlyrev": lay_dlyrev, "stereo": lay_stereo}
 
 
 def page_layout(pg):

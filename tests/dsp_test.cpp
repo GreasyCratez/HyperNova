@@ -292,6 +292,106 @@ static void testLfoSpeeds()
     CHECK(Synth::lfoHz(0, 0.0f) == 0.0f && Synth::lfoHz(2, 127.0f) > 1000.0f, "0 = stopped, fast reaches kHz");
 }
 
+static void testStereo()
+{
+    int pv[kNumParams];
+    for (int i = 0; i < kNumParams; ++i) pv[i] = kParams[i].def;
+    const auto render = [&]()
+    {
+        Effects fx;
+        fx.prepare(SR, 128);
+        std::vector<float> result;
+        for (int block = 0; block < 220; ++block)
+        {
+            float mono[128], left[128], right[128];
+            for (int i = 0; i < 128; ++i)
+                mono[i] = 0.3f * fastSin01((float)(block * 128 + i) * (220.0f / SR));
+            fx.process(pv, mono, left, right, 128);
+            for (int i = 0; i < 128; ++i) { result.push_back(left[i]); result.push_back(right[i]); }
+        }
+        return result;
+    };
+    const auto channel = [](const std::vector<float>& samples, int side)
+    {
+        std::vector<float> out;
+        for (size_t i = (size_t)side; i < samples.size(); i += 2) out.push_back(samples[i]);
+        return out;
+    };
+    const auto silent = [](const std::vector<float>& samples)
+    {
+        return std::all_of(samples.begin(), samples.end(), [](float v) { return std::fabs(v) < 1e-7f; });
+    };
+    auto center = render();
+    CHECK(channel(center, 0) == channel(center, 1) && !silent(center), "Init is centered");
+    pv[P_PAN] = 127;
+    CHECK(silent(channel(render(), 0)), "Pan right mutes the dry left channel");
+    pv[P_PAN] = 0;
+    CHECK(silent(channel(render(), 1)), "Pan left mutes the dry right channel");
+
+    pv[P_PAN] = 64;
+    pv[P_FXDRY] = 0;
+    pv[P_DLSEND] = 127;
+    pv[P_DLRATIO] = 5;
+    pv[P_DLWIDTH] = 0;
+    auto delay = render();
+    CHECK(channel(delay, 0) == channel(delay, 1) && !silent(delay), "Delay Width zero sums unequal taps");
+    pv[P_DLWIDTH] = 127;
+    auto wideDelay = render();
+    CHECK(channel(wideDelay, 0) != channel(wideDelay, 1), "Delay Width full keeps the taps separate");
+    pv[P_PAN] = 127;
+    pv[P_PANFX] = 1;
+    CHECK(silent(channel(render(), 0)), "Pan Effects pans the stereo return to one side");
+    pv[P_PAN] = 64;
+    pv[P_PANFX] = 0;
+    pv[P_OUTWIDTH] = 0;
+    auto mono = render();
+    CHECK(channel(mono, 0) == channel(mono, 1), "Output Width zero sums wet and dry");
+    pv[P_OUTBAL] = 127;
+    CHECK(silent(channel(render(), 0)), "Output Balance trims the opposite channel");
+
+    pv[P_OUTBAL] = 64;
+    pv[P_OUTWIDTH] = 100;
+    pv[P_DLSEND] = 0;
+    pv[P_CHSEND] = 127;
+    pv[P_CHWIDTH] = 0;
+    for (int type = 0; type < 5; ++type)
+    {
+        pv[P_CHTYPE] = type;
+        auto chorus = render();
+        CHECK(channel(chorus, 0) == channel(chorus, 1) && !silent(chorus), "Chorus type %d Width zero is mono", type);
+    }
+    pv[P_CHSEND] = 0;
+    pv[P_FXCFG] = 1;
+    pv[P_FXMORPH] = 127;
+    CHECK(silent(render()), "Serial Dry Level zero removes the direct signal");
+    pv[P_DLSEND] = 127;
+    pv[P_RVSEND] = 127;
+    auto serial = render();
+    pv[P_FXMORPH] = 0;
+    auto parallel = render();
+    pv[P_FXCFG] = 0;
+    CHECK(parallel == render() && parallel != serial, "Morph zero uses parallel routing, full uses the selected routing");
+
+    pv[P_FXBYPASS] = 0;
+    pv[P_FXDRY] = 127;
+    pv[P_DLSEND] = pv[P_RVSEND] = 0;
+    pv[P_PANDEP] = 80;
+    pv[P_PANSYNC] = 10;
+    auto synced = render();
+    pv[P_PANSPD] = 127;
+    CHECK(synced == render(), "Pan Sync follows tempo in place of the free speed");
+    pv[P_PANSYNC] = 0;
+    CHECK(synced != render(), "Free and synced panning move at different rates");
+
+    Slot slot{};
+    for (int code : {96, 98, 106, 127})
+    {
+        slot.rec[281] = (uint8_t)code;
+        decodeProgram(slot, pv);
+        CHECK(pv[P_DLRATIO] == (code <= 106 ? code - 96 : 0), "Packed Delay Ratio %d", code);
+    }
+}
+
 static void testFx()
 {
     for (int cfg = 0; cfg < 19; ++cfg)
@@ -299,6 +399,7 @@ static void testFx()
         {
             Rig r;
             r.pv[P_FXCFG] = cfg; r.pv[P_RVTYPE] = rt;
+            r.pv[P_FXMORPH] = 127;
             r.pv[P_DLSEND] = 100; r.pv[P_RVSEND] = 100; r.pv[P_CHSEND] = 100; r.pv[P_DLFB] = 120; r.pv[P_RVDECAY] = 127;
             r.pv[P_DIST] = 60; r.pv[P_COMBOOST] = 120; r.pv[P_EQBASS] = 110; r.pv[P_EQTREB] = 20;
             r.pv[P_CHTYPE] = (cfg + rt) % 5; r.pv[P_PANDEP] = 90; r.pv[P_PANTYPE] = cfg % 4;
@@ -317,6 +418,7 @@ static void testFx()
         {
             Rig r;
             r.pv[P_FXCFG] = cfg; r.pv[P_RVTYPE] = rt; r.pv[P_DLSEND] = 50; r.pv[P_RVSEND] = 60; r.pv[P_CHSEND] = 70;
+            r.pv[P_FXMORPH] = rt % 2 == 0 ? 127 : 63;
             r.pv[P_DLFB] = 60; r.pv[P_RVDECAY] = 90; r.pv[P_CHTYPE] = (cfg + rt) % 5;
             bool fin = true;
             chord(r, {48, 60, 64, 67}, 120);
@@ -409,6 +511,7 @@ int main()
     testSynthBasics();
     testDeclick();
     testLfoSpeeds();
+    testStereo();
     testFx();
     testArp();
 #ifndef HN_ASAN

@@ -83,7 +83,7 @@ HyperNova has six function keys. Push a key again to show its next page.
 | MOD | MOD 1, MOD 2, MOD 3, MIX MOD |
 | FILTER | FILTER, FLT MOD |
 | LFOs, ENV | LFOs, ENV 1, ENV 2, ENV 3 |
-| FX | DIST/EQ, CHORUS, DLY/REV |
+| FX | DIST/EQ, CHORUS, DLY/REV, STEREO |
 
 ### Q-Links
 
@@ -375,6 +375,25 @@ Envelope 1 is the amplifier envelope. Envelopes 2 and 3 are modulation sources (
 | hf damp | 0 to 127 | Column 3, 3 | Makes the reverb darker. |
 | wheel | -64 to +63 | Column 3, 4 | How far the modulation wheel changes the reverb level. |
 
+### STEREO
+
+| Control | Range | Q-Link | What it does |
+|---|---|---|---|
+| pan | −64 to +63 | Column 1, 1 | Pans the dry signal. A value of 0 is center. |
+| pan speed | 0 to 127 | Column 1, 2 | Sets the free-running pan or tremolo rate. |
+| pan depth | 0 to 127 | Column 1, 3 | Sets the amount of autopan or tremolo. |
+| pan sync | Off to 8BarD | - | Locks the pan or tremolo rate to the MPC tempo. |
+| FX morph | 0 to 127 | Column 2, 1 | Moves from parallel sends at 0 to the selected routing at 127. |
+| dry level | 0 to 127 | Column 2, 2 | Sets the direct synth level. At 0 only the effects are heard. |
+| balance | −64 to +63 | Column 3, 1 | Trims either side of the final mix. |
+| output width | 0% to 200% | Column 3, 2 | Folds the final mix to mono at 0%, passes its existing width at 100%, and widens it above 100%. |
+| pan effects | Off, On | - | On folds the effect returns to mono before panning them with the dry signal. Off keeps the returns stereo. |
+
+Balance and Output Width are instance settings and stay in place when you change programs. Imported programs retain
+their stored pan and use Pan Sync Off and Pan Effects Off until you edit them. The Bank and Program controls read
+the updated Delay Ratio directly from the stored ROM banks. To refresh older exported MPC presets with the restored
+ratios, import your EPROM pack again. The importer rewrites its factory preset files.
+
 ## Programs
 
 | Bank | Programs | Source |
@@ -447,7 +466,7 @@ Some factory programs are much louder than others. A soft limiter keeps the outp
   stored values, but the curves and scales are set by ear. The sound is close to the original, not identical. Nobody
   compared it with the hardware.
 * Not modelled: the vocoder and the audio inputs (an MPC instrument has no audio input, so Audio In1 and Audio In2
-  are silent), 8-part performances (use MPC tracks), FX Morph, the arpeggiator's ROM rhythm patterns (every step
+  are silent), 8-part performances (use MPC tracks), the arpeggiator's ROM rhythm patterns (every step
   plays; pattern bank and the pattern number are kept with the program but not used), arpeggiator quantise,
   footswitch and pedal options, favourites.
 * About a dozen stored values are decoded by inference, not from a firmware table: the FM noise switch, LFO delay sync

@@ -24,6 +24,8 @@
 
 namespace hn {
 
+constexpr uint8_t kPresetStateVersion = 2;
+
 inline std::string juceBase64(const std::vector<uint8_t>& b)
 {
     static const char T[] = ".ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+";
@@ -90,7 +92,7 @@ inline std::vector<uint8_t> presetChunk(const int* vals, int bank, int prog)
         f32(norm);
     }
     u32(3);                                   // extra state (HyperNova::saveExtraState): version, loaded bank / program
-    out.push_back(1);
+    out.push_back(kPresetStateVersion);
     out.push_back((uint8_t)bank);
     out.push_back((uint8_t)prog);
     return out;

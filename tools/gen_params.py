@@ -9,7 +9,7 @@ import spec  # noqa: E402
 
 SRC = {None: 0, "R": 1, "X": 2, "RB": 3, "XB": 4}
 DISP = {"u": 0, "b": 1, "c": 2, "n": 3, "note": 4, "prog": 5, "romfile": 6, "romstat": 7}
-FN = {None: 0, "envtrig": 1, "poly": 2, "univ": 3, "arpon": 4, "arpkey": 5, "chtype": 6}
+FN = {None: 0, "envtrig": 1, "poly": 2, "univ": 3, "arpon": 4, "arpkey": 5, "chtype": 6, "dlratio": 7}
 KIND = {"int": 0, "choice": 1, "bool": 2}
 
 
@@ -35,7 +35,7 @@ def main():
     lines.append("enum class Kind : uint8_t { Int, Choice, Bool };")
     lines.append("enum class Disp : uint8_t { Unsigned, Bipolar, Choice, Number, Note, Program, RomFile, RomStatus };")
     lines.append("enum class Src : uint8_t { None, Rec, Ext, RecBits, ExtBits };")
-    lines.append("enum class Fn : uint8_t { None, EnvTrig, Poly, UniVoices, ArpOn, ArpKey, ChorusType };")
+    lines.append("enum class Fn : uint8_t { None, EnvTrig, Poly, UniVoices, ArpOn, ArpKey, ChorusType, DelayRatio };")
     lines.append("struct ParamDef { const char* id; const char* name; Kind kind; int lo, hi, def; const char* const* choices;"
                  " int nchoices; Disp disp; Src src; int off; int base; int mask; Fn fn; bool automatable; bool plugin; bool guess; };")
     lines.append("")
@@ -55,7 +55,7 @@ def main():
             cstr(p["id"]), cstr(p["name"]), ["Int", "Choice", "Bool"][KIND[p["kind"]]], p["lo"], p["hi"], p["default"],
             ch, nch, ["Unsigned", "Bipolar", "Choice", "Number", "Note", "Program", "RomFile", "RomStatus"][DISP[p["disp"]]],
             ["None", "Rec", "Ext", "RecBits", "ExtBits"][st], off, base, mask,
-            ["None", "EnvTrig", "Poly", "UniVoices", "ArpOn", "ArpKey", "ChorusType"][FN[p["fn"]]],
+            ["None", "EnvTrig", "Poly", "UniVoices", "ArpOn", "ArpKey", "ChorusType", "DelayRatio"][FN[p["fn"]]],
             "true" if p["automatable"] else "false", "true" if p["plugin"] else "false", "true" if p["guess"] else "false"))
     lines.append("};")
     lines.append("")

@@ -2,8 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 //
-// Chain: voice sum (mono) -> Distortion -> EQ -> Comb filter -> Pan/Tremolo (mono -> stereo)
-//        -> Delay (D), Reverb (R), Chorus block (C) wired by FX Config (19 serial/parallel arrangements) -> out.
+// Voice sum -> Distortion -> EQ -> Comb -> dry and stereo FX sends -> Pan/Tremolo -> output Balance/Width.
 // Chorus block types: Phaser, Chorus/Flanger, Quad Chorus, Ensemble, Rotary Speaker (Speed 2, Inertia, wheel
 // threshold). Reverb: 4 gated types (tap clusters) and 12 rooms/plates (8-line feedback delay network) with early
 // reflections. All buffers are allocated in prepare(); process() never allocates.
@@ -71,7 +70,11 @@ public:
     {
         sr_ = sr;
         maxBlock_ = maxBlock;
-        for (auto* v : {&monoBuf_, &L0_, &R0_, &L1_, &R1_, &L2_, &R2_, &L3_, &R3_}) v->assign((size_t)maxBlock, 0.0f);
+        monoBuf_.assign((size_t)maxBlock, 0.0f);
+        inputL_.assign((size_t)maxBlock, 0.0f);
+        inputR_.assign((size_t)maxBlock, 0.0f);
+        for (auto* buffers : {&wetL_, &wetR_})
+            for (auto& buffer : *buffers) buffer.assign((size_t)maxBlock, 0.0f);
         comb_[0].init(4096); comb_[1].init(4096);
         chL_.init(8192); chR_.init(8192);
         dlL_.init((int)(sr * 2.1f)); dlR_.init((int)(sr * 2.1f));
@@ -92,6 +95,8 @@ public:
         eqKey_ = -1;
         dlLpL_ = dlLpR_ = 0.0f;
         chSpeed_ = -1.0f;
+        chFbL_ = chFbR_ = phFbL_ = phFbR_ = 0.0f;
+        panPh_ = chPh_ = combPh_ = 0.0f;
     }
 
     // mono in (n frames) -> stereo out
@@ -101,21 +106,27 @@ public:
         float* x = monoBuf_.data();
         for (int i = 0; i < n; ++i) x[i] = in[i];
         const bool bypass = pv[P_FXBYPASS] != 0;
-        if (!bypass)
+        float dry = 1.0f;
+        if (bypass)
+        {
+            std::fill_n(L, n, 0.0f);
+            std::fill_n(R, n, 0.0f);
+        }
+        else
         {
             distortion(pv, x, n);
             eq(pv, x, n);
             comb(pv, x, n);
+            dry = routing(pv, x, L, R, n);
         }
-        panner(pv, x, L, R, n);
-        if (bypass) return;
-        routing(pv, L, R, n);
+        panner(pv, x, L, R, n, dry, bypass);
     }
 
 private:
     float sr_ = 44100.0f;
     int maxBlock_ = 512;
-    std::vector<float> monoBuf_, L0_, R0_, L1_, R1_, L2_, R2_, L3_, R3_;
+    std::vector<float> monoBuf_, inputL_, inputR_;
+    std::vector<float> wetL_[3], wetR_[3];
     Biquad lo_, hi_;
     int eqKey_ = -1;
     Delayline comb_[2];
@@ -201,16 +212,27 @@ private:
     }
 
     // ------------------------------------------------------------------------------------------------- pan / trem
-    void panner(const int* pv, const float* x, float* L, float* R, int n)
+    static float panPosition(int raw)
     {
-        const float pos = bip(pv[P_PAN]);
-        const float depth = uni(pv[P_PANDEP]);
+        const int offset = raw - 64;
+        return (float)offset / (offset < 0 ? 64.0f : 63.0f);
+    }
+
+    void panner(const int* pv, const float* x, float* L, float* R, int n, float dry, bool bypass)
+    {
+        const float pos = panPosition(pv[P_PAN]);
+        const float depth = bypass ? 0.0f : uni(pv[P_PANDEP]);
         const int type = pv[P_PANTYPE];
-        const float hz = rateHz(pv[P_PANSPD], 0.05f, 15.0f);
+        const float period = syncSec(pv[P_PANSYNC]);
+        const float hz = period > 0.0f ? 1.0f / period : rateHz(pv[P_PANSPD], 0.05f, 15.0f);
+        const float step = hz / sr_;
+        const float balance = panPosition(pv[P_OUTBAL]);
+        const float gainL = 1.0f - std::max(balance, 0.0f);
+        const float gainR = 1.0f + std::min(balance, 0.0f);
+        const float width = (float)pv[P_OUTWIDTH] * 0.01f;
+        const bool panWet = pv[P_PANFX] != 0;
         for (int i = 0; i < n; ++i)
         {
-            panPh_ += hz / sr_;
-            if (panPh_ >= 1.0f) panPh_ -= 1.0f;
             float p = pos, amp = 1.0f;
             if (depth > 0.0f)
             {
@@ -220,10 +242,33 @@ private:
                 else if (type == 2) p += depth * (2.0f * panPh_ - 1.0f);
                 else p += depth * (1.0f - 2.0f * panPh_);
             }
-            p = clampf(p, -1.0f, 1.0f);
-            float a = (p + 1.0f) * 0.125f;                  // constant power: angle 0..90 degrees as cycles 0..0.25
-            L[i] = x[i] * amp * fastSin01(a + 0.25f) * 1.4142f;
-            R[i] = x[i] * amp * fastSin01(a) * 1.4142f;
+            panPh_ += step;
+            if (panPh_ >= 1.0f) panPh_ -= 1.0f;
+            const float a = (clampf(p, -1.0f, 1.0f) + 1.0f) * 0.125f;
+            const float gl = amp * fastSin01(a + 0.25f) * 1.4142f;
+            const float gr = amp * fastSin01(a) * 1.4142f;
+            float l = L[i], r = R[i];
+            const float drySample = dry * x[i];
+            if (panWet)
+            {
+                const float mono = drySample + 0.5f * (l + r);
+                l = mono * gl;
+                r = mono * gr;
+            }
+            else
+            {
+                l = drySample * gl + amp * l;
+                r = drySample * gr + amp * r;
+            }
+            if (width != 1.0f)
+            {
+                const float mid = 0.5f * (l + r);
+                const float side = 0.5f * width * (l - r);
+                l = mid + side;
+                r = mid - side;
+            }
+            L[i] = l * gainL;
+            R[i] = r * gainR;
         }
     }
 
@@ -250,66 +295,87 @@ private:
         else chorus(pv, iL, iR, oL, oR, n);
     }
 
-    // y = (1 - s/2) x + s wet(x)
-    void insertBlk(const int* pv, int blk, float* L, float* R, int n)
+    // Interpolate the connections from parallel sends to the chosen graph, evaluating each FX only once.
+    // Each serial insert keeps some of its input. Track that dry component separately from the wet returns.
+    float routing(const int* pv, const float* x, float* L, float* R, int n)
     {
-        float s = send(pv, blk);
-        if (s <= 0.0f) return;
-        float* wl = L3_.data(); float* wr = R3_.data();
-        wet(pv, blk, L, R, wl, wr, n);
-        const float keep = 1.0f - 0.5f * s;   // serial: the dry part dips as the effect comes up (unity overall)
-        for (int i = 0; i < n; ++i) { L[i] = keep * L[i] + s * wl[i]; R[i] = keep * R[i] + s * wr[i]; }
-    }
-
-    // acc += s*wet(x)
-    void addBlk(const int* pv, int blk, const float* L, const float* R, float* aL, float* aR, int n)
-    {
-        float s = send(pv, blk);
-        if (s <= 0.0f) return;
-        float* wl = L3_.data(); float* wr = R3_.data();
-        wet(pv, blk, L, R, wl, wr, n);
-        for (int i = 0; i < n; ++i) { aL[i] += s * wl[i]; aR[i] += s * wr[i]; }
-    }
-
-    void routing(const int* pv, float* L, float* R, int n)
-    {
-        const float dry = uni(pv[P_FXDRY]);
         static const int order[19][3] = {{D, Rv, C}, {D, Rv, C}, {D, C, Rv}, {Rv, D, C}, {Rv, C, D}, {C, D, Rv}, {C, Rv, D},
                                          {D, Rv, C}, {D, C, Rv}, {Rv, D, C}, {Rv, C, D}, {C, D, Rv}, {C, Rv, D},
                                          {D, Rv, C}, {Rv, D, C}, {C, D, Rv}, {Rv, C, D}, {D, C, Rv}, {D, Rv, C}};
         const int cfg = pv[P_FXCFG];
-        const int a = order[cfg][0], b = order[cfg][1], c = order[cfg][2];
-        float* xL = L1_.data(); float* xR = R1_.data();
-        float* yL = L2_.data(); float* yR = R2_.data();
-        for (int i = 0; i < n; ++i) { xL[i] = L[i]; xR[i] = R[i]; }
-        if (cfg == 0)                     // A + B + C in parallel
+        const float morph = cfg == 0 ? 0.0f : uni(pv[P_FXMORPH]);
+        const int* blocks = order[morph == 0.0f ? 0 : cfg];
+        const float sends[3] = {send(pv, blocks[0]), send(pv, blocks[1]), send(pv, blocks[2])};
+        const float keepA = 1.0f - 0.5f * sends[0];
+        const float keepB = 1.0f - 0.5f * sends[1];
+        const float keepC = 1.0f - 0.5f * sends[2];
+        float inputDry[3] = {1.0f, 1.0f, 1.0f};
+        float fromA[3] = {};
+        float fromB[3] = {};
+        float output[3] = {1.0f, 1.0f, 1.0f};
+        float outputDry = 1.0f;
+        if (cfg >= 1 && cfg <= 6)       // A > B > C
         {
-            for (int i = 0; i < n; ++i) { L[i] = dry * xL[i]; R[i] = dry * xR[i]; }
-            addBlk(pv, a, xL, xR, L, R, n); addBlk(pv, b, xL, xR, L, R, n); addBlk(pv, c, xL, xR, L, R, n);
+            inputDry[1] = keepA; inputDry[2] = keepA * keepB;
+            fromA[1] = 1.0f; fromA[2] = keepB; fromB[2] = 1.0f;
+            output[0] = keepB * keepC; output[1] = keepC;
+            outputDry = keepA * keepB * keepC;
         }
-        else if (cfg <= 6)                // A > B > C
+        else if (cfg >= 7 && cfg <= 12) // A + [B > C]
         {
-            insertBlk(pv, a, L, R, n); insertBlk(pv, b, L, R, n); insertBlk(pv, c, L, R, n);
+            inputDry[2] = keepB; fromB[2] = 1.0f;
+            output[1] = keepC;
         }
-        else if (cfg <= 12)               // A + [B > C]
+        else if (cfg >= 13 && cfg <= 15) // A > [B + C]
         {
-            for (int i = 0; i < n; ++i) { yL[i] = xL[i]; yR[i] = xR[i]; }
-            insertBlk(pv, b, yL, yR, n); insertBlk(pv, c, yL, yR, n);
-            for (int i = 0; i < n; ++i) { L[i] = dry * xL[i] + (yL[i] - xL[i]); R[i] = dry * xR[i] + (yR[i] - xR[i]); }
-            addBlk(pv, a, xL, xR, L, R, n);
+            inputDry[1] = inputDry[2] = keepA; fromA[1] = fromA[2] = 1.0f;
+            outputDry = keepA;
         }
-        else if (cfg <= 15)               // A > [B + C]
+        else if (cfg >= 16)             // [A + B] > C
         {
-            insertBlk(pv, a, xL, xR, n);
-            for (int i = 0; i < n; ++i) { L[i] = dry * xL[i]; R[i] = dry * xR[i]; }
-            addBlk(pv, b, xL, xR, L, R, n); addBlk(pv, c, xL, xR, L, R, n);
+            fromA[2] = fromB[2] = 1.0f;
+            output[0] = output[1] = keepC;
+            outputDry = keepC;
         }
-        else                              // [A + B] > C
+
+        std::fill_n(L, n, 0.0f);
+        std::fill_n(R, n, 0.0f);
+        for (int k = 0; k < 3; ++k)
         {
-            for (int i = 0; i < n; ++i) { L[i] = dry * xL[i]; R[i] = dry * xR[i]; }
-            addBlk(pv, a, xL, xR, L, R, n); addBlk(pv, b, xL, xR, L, R, n);
-            insertBlk(pv, c, L, R, n);
+            const float* inL = x;
+            const float* inR = x;
+            float* wL = wetL_[k].data();
+            float* wR = wetR_[k].data();
+            if (sends[k] <= 0.0f)
+            {
+                std::fill_n(wL, n, 0.0f);
+                std::fill_n(wR, n, 0.0f);
+                continue;
+            }
+            const float a = morph * fromA[k], b = morph * fromB[k];
+            if (a != 0.0f || b != 0.0f)
+            {
+                const float gain = 1.0f + morph * (inputDry[k] - 1.0f);
+                for (int i = 0; i < n; ++i)
+                {
+                    const float dry = gain * x[i];
+                    const float wetA_L = a * wetL_[0][i], wetA_R = a * wetR_[0][i];
+                    const float wetB_L = b != 0.0f ? b * wetL_[1][i] : 0.0f;
+                    const float wetB_R = b != 0.0f ? b * wetR_[1][i] : 0.0f;
+                    inputL_[i] = dry + wetA_L + wetB_L;
+                    inputR_[i] = dry + wetA_R + wetB_R;
+                }
+                inL = inputL_.data(); inR = inputR_.data();
+            }
+            wet(pv, blocks[k], inL, inR, wL, wR, n);
+            const float gain = 1.0f + morph * (output[k] - 1.0f);
+            for (int i = 0; i < n; ++i)
+            {
+                wL[i] *= sends[k]; wR[i] *= sends[k];
+                L[i] += gain * wL[i]; R[i] += gain * wR[i];
+            }
         }
+        return uni(pv[P_FXDRY]) * (1.0f + morph * (outputDry - 1.0f));
     }
 
     // ------------------------------------------------------------------------------------------------- delay
@@ -338,7 +404,9 @@ private:
             float fR = dlLpR_ * (1.0f - width * 0.5f) + dlLpL_ * width * 0.5f;
             dlL_.push(inL + fb * fL);
             dlR_.push(inR + fb * fR);
-            oL[i] = yL; oR[i] = yR;
+            const float mid = 0.5f * (yL + yR);
+            const float side = 0.5f * width * (yL - yR);
+            oL[i] = mid + side; oR[i] = mid - side;
         }
     }
 
@@ -413,8 +481,12 @@ private:
             for (int k = 0; k < 8; ++k) fdn_[k].push(x * 0.35f + h[k] * 0.35355f);
             float erL = 0.0f, erR = 0.0f;
             for (int t = 0; t < 6; ++t) { float v = er_.at((int)((float)erTap[t] * (0.4f + size))); if (t & 1) erR += v; else erL += v; }
-            oL[i] = (o[0] + o[2] + o[4] + o[6]) * 0.22f + erL * erLvl * 0.25f;
-            oR[i] = (o[1] + o[3] + o[5] + o[7]) * 0.22f + erR * erLvl * 0.25f;
+            // Both returns read all eight lines. Orthogonal sign patterns share the energy of the
+            // shorter taps and keep the coherent component of the feedback network centered.
+            const float lateL = (o[0] - o[1]) + (o[2] - o[3]) + (o[4] - o[5]) + (o[6] - o[7]);
+            const float lateR = (o[0] + o[1]) - (o[2] + o[3]) + (o[4] + o[5]) - (o[6] + o[7]);
+            oL[i] = lateL * 0.15556f + erL * erLvl * 0.25f;
+            oR[i] = lateR * 0.15556f + erR * erLvl * 0.25f;
         }
     }
 
@@ -503,6 +575,12 @@ private:
                 yr = chR_.frac(base * 0.25f * (2.0f - dop)) * (1.0f - 0.5f * s);
             }
             chFbL_ = yl; chFbR_ = yr;
+            if (type >= 2)
+            {
+                const float mid = 0.5f * (yl + yr);
+                const float side = 0.5f * width * (yl - yr);
+                yl = mid + side; yr = mid - side;
+            }
             oL[i] = yl; oR[i] = yr;
         }
     }

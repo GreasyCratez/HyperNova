@@ -109,6 +109,8 @@ def decode(rec, ext):
                 v = 1 if rec[243] == 74 else 0
             elif fn == "chtype":
                 v = chorus_from_name(name_of(rec))
+            elif fn == "dlratio":
+                v = rec[281] - 96 if 96 <= rec[281] <= 106 else p["default"]
         elif src is None:
             v = p["default"]
         else:

@@ -168,6 +168,12 @@ public:
         const ParamDef& d = kParams[index];
         const int v = (int)std::lround(plain);
         char buf[64];
+        if (index == P_OUTWIDTH)
+        {
+            std::snprintf(buf, sizeof(buf), "%d%%", v);
+            out = buf;
+            return true;
+        }
         switch (d.disp)
         {
             case Disp::Bipolar:
@@ -217,14 +223,14 @@ public:
 
     void saveExtraState(std::vector<uint8_t>& out) override
     {
-        out.push_back(1);                             // version
+        out.push_back(kPresetStateVersion);
         out.push_back((uint8_t)loadedBank_.load());
         out.push_back((uint8_t)loadedProg_.load());
     }
 
     void loadExtraState(const uint8_t* data, size_t size) override
     {
-        if (size >= 3 && data[0] == 1)
+        if (size >= 3 && (data[0] == 1 || data[0] == kPresetStateVersion))
         {
             loadedBank_.store(data[1]);
             loadedProg_.store(data[2]);
@@ -233,6 +239,11 @@ public:
         {
             loadedBank_.store(getInt(P_BANK));
             loadedProg_.store(getInt(P_PROG));
+        }
+        if (size >= 3 && data[0] == 1)
+        {
+            set(P_PANSYNC, (float)kParams[P_PANSYNC].def);
+            set(P_PANFX, (float)kParams[P_PANFX].def);
         }
         quietUntil_.store(now() + 1500);
         closeLists_.store(true);                      // a project or preset never opens with a pick-list showing
@@ -245,9 +256,7 @@ private:
         i.name = "HyperNova";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('H', 'p', 'N', 'v');
-        // the engine / state version (written into the preset files); 0.1.4 and 0.1.5 changed only the screen, 0.1.6
-        // only added Open List (a plugin parameter: not part of a program or preset; state is stored by id)
-        i.version = 13;
+        i.version = 14;    // engine version written into exported presets
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;

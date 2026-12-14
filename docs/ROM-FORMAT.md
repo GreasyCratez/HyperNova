@@ -33,7 +33,10 @@ A program record is exactly the payload of the Supernova's edit-buffer SysEx dum
   delay triggers. Packed values are stored as the manual's NRPN data values (e.g. osc 2 waves 10-14, LFO 2 waves 20-23,
   filter types 3-14); the parameter is value - base.
 * The other record bytes were matched by value range against the manual's packed-NRPN tables and checked against
-  the Init Program (0 differences with the spec defaults).
+  the Init Program. HyperNova's Init uses Pan 64 for a centered output. ROM programs still use their stored Pan.
+* **Delay ratio** is record byte 281. Packed values 96–106 select the eleven two-sided ratios listed in the
+  Supernova II manual. The two single-sided delay modes are available in the UI. Their ROM encoding, Pan Sync
+  and Pan Effects are unverified.
 * **Extension record** (88 bytes): LFO slew x2, unison detune, FM switches (bits), env key tracking x3, special filter
   width, VCO drift, env A-D repeat x3, sustain time x3, level track x3, sustain rate x3, level note x3, osc start phase,
   overdrive curve, then effects extras. Order follows the manual's OS 2.0 extended NRPN list (LSB 120 then 122).

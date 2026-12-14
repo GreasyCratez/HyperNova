@@ -497,6 +497,9 @@ inline void decodeProgram(const Slot& s, int* out)
             case Fn::ArpOn: v = rec[250] == 72 ? 1 : 0; break;
             case Fn::ArpKey: v = rec[243] == 74 ? 1 : 0; break;
             case Fn::ChorusType: v = chorusFromName(rec); break;
+            case Fn::DelayRatio:
+                if (rec[281] >= 96 && rec[281] <= 106) v = rec[281] - 96;
+                break;
             case Fn::None:
                 switch (p.src)
                 {

@@ -140,8 +140,8 @@ int main(int argc, char** argv)
 
     // ----- pick-lists (drawn by the skin): Open List says which is showing; choosing closes it, and so does a load
     {
-        CHECK(P_UIOPEN == kNumParams - 1 && kParams[P_UIOPEN].nchoices == kNumMenus + 1 && kParams[P_UIOPEN].plugin,
-              "Open List is the last parameter, one value per menu (%d, %d)", (int)P_UIOPEN, kParams[P_UIOPEN].nchoices);
+        CHECK(P_UIOPEN == 329 && kParams[P_UIOPEN].nchoices == kNumMenus + 1 && kParams[P_UIOPEN].plugin,
+              "Open List retains its index and has one value per menu (%d, %d)", (int)P_UIOPEN, kParams[P_UIOPEN].nchoices);
         for (int k = 0; k < kNumMenus; ++k) CHECK(kParams[kMenuParam[k]].kind == Kind::Choice, "menu %d is not a choice", k);
         CHECK(plainOf(P_UIOPEN) == 0, "a list is open at the start (%d)", plainOf(P_UIOPEN));
         int kFtype = -1, kRv = -1, kSync = -1;

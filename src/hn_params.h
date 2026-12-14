@@ -5,7 +5,7 @@
 
 namespace hn {
 
-constexpr int kNumParams = 330;
+constexpr int kNumParams = 334;
 enum Param : int {
     P_VOLUME = 0,
     P_BANK = 1,
@@ -337,6 +337,10 @@ enum Param : int {
     P_BANKDN = 327,
     P_BANKUP = 328,
     P_UIOPEN = 329,
+    P_PANSYNC = 330,
+    P_PANFX = 331,
+    P_OUTBAL = 332,
+    P_OUTWIDTH = 333,
 };
 
 static const char* const kCh_bank[] = {"A", "B", "C", "D", "E", "F", "G", "H", "Drum", "Drum 2"};
@@ -392,12 +396,13 @@ static const char* const kCh_dlratio[] = {"1:1", "1:0.75", "0.75:1", "1:0.66", "
 static const char* const kCh_rvtype[] = {"Gated Rev", "Gated Rise", "Gated Gentle", "Gated Fall", "Dry Chamber", "Echo Chamb", "Small Room", "Big Room", "Medium 1", "Medium 2", "Med Plate 1", "Med Plate 2", "Large 1", "Large 2", "Lg Plate 1", "Lg Plate 2"};
 static const char* const kCh_rver[] = {"0", "1", "2", "3", "4", "5", "6", "7"};
 static const char* const kCh_pantype[] = {"Autopan", "Tremolo", "L-R", "R-L"};
-static const char* const kCh_uiopen[] = {"Closed", "Filter Type", "LFO1 Sync", "LFO1 DlySync", "LFO1 DlyMode", "LFO2 Sync", "LFO2 DlySync", "LFO2 DlyMode", "Arp Bank", "Arp Velocity", "Arp Quantize", "Arp LatchTyp", "Glide Type", "Porta Type", "Porta Mode", "Poly Mode", "Osc Mode", "FX Config", "Comb Sync", "Chorus Sync", "Wheel Mode", "Delay Sync", "Delay Ratio", "Reverb Type", "Early Refl"};
+static const char* const kCh_uiopen[] = {"Closed", "Filter Type", "LFO1 Sync", "LFO1 DlySync", "LFO1 DlyMode", "LFO2 Sync", "LFO2 DlySync", "LFO2 DlyMode", "Arp Bank", "Arp Velocity", "Arp Quantize", "Arp LatchTyp", "Glide Type", "Porta Type", "Porta Mode", "Poly Mode", "Osc Mode", "FX Config", "Comb Sync", "Chorus Sync", "Wheel Mode", "Delay Sync", "Delay Ratio", "Reverb Type", "Early Refl", "Pan Sync"};
+static const char* const kCh_pansync[] = {"Off", "32T", "32nd", "16T", "16th", "8T", "16D", "8th", "4T", "8D", "4th", "2T", "4D", "2nd", "1BarT", "2D", "1 Bar", "2BarT", "1BarD", "2 Bars", "4BarT", "3 Bars", "5BarT", "4 Bars", "3BarD", "7BarT", "5 Bars", "8BarT", "6 Bars", "7 Bars", "5BarD", "8 Bars", "6BarD", "7BarD", "8BarD"};
 
 enum class Kind : uint8_t { Int, Choice, Bool };
 enum class Disp : uint8_t { Unsigned, Bipolar, Choice, Number, Note, Program, RomFile, RomStatus };
 enum class Src : uint8_t { None, Rec, Ext, RecBits, ExtBits };
-enum class Fn : uint8_t { None, EnvTrig, Poly, UniVoices, ArpOn, ArpKey, ChorusType };
+enum class Fn : uint8_t { None, EnvTrig, Poly, UniVoices, ArpOn, ArpKey, ChorusType, DelayRatio };
 struct ParamDef { const char* id; const char* name; Kind kind; int lo, hi, def; const char* const* choices; int nchoices; Disp disp; Src src; int off; int base; int mask; Fn fn; bool automatable; bool plugin; bool guess; };
 
 static const ParamDef kParams[kNumParams] = {
@@ -715,14 +720,14 @@ static const ParamDef kParams[kNumParams] = {
     {"dldamp", "Delay Damp", Kind::Int, 0, 127, 20, nullptr, 0, Disp::Unsigned, Src::Rec, 280, 0, 0, Fn::None, true, false, false},
     {"dlwidth", "Delay Width", Kind::Int, 0, 127, 127, nullptr, 0, Disp::Unsigned, Src::Rec, 282, 0, 0, Fn::None, true, false, false},
     {"dlsync", "Delay Sync", Kind::Choice, 0, 34, 7, kCh_dlsync, 35, Disp::Choice, Src::Rec, 283, 0, 0, Fn::None, true, false, false},
-    {"dlratio", "Delay Ratio", Kind::Choice, 0, 12, 0, kCh_dlratio, 13, Disp::Choice, Src::None, 0, 0, 0, Fn::None, true, false, false},
+    {"dlratio", "Delay Ratio", Kind::Choice, 0, 12, 0, kCh_dlratio, 13, Disp::Choice, Src::None, 0, 0, 0, Fn::DelayRatio, true, false, false},
     {"rvsend", "Reverb Level", Kind::Int, 0, 127, 0, nullptr, 0, Disp::Unsigned, Src::Rec, 265, 0, 0, Fn::None, true, false, false},
     {"rvwh", "Reverb Wheel", Kind::Int, 0, 127, 64, nullptr, 0, Disp::Bipolar, Src::Rec, 266, 0, 0, Fn::None, true, false, false},
     {"rvdecay", "Reverb Decay", Kind::Int, 0, 127, 80, nullptr, 0, Disp::Unsigned, Src::Rec, 267, 0, 0, Fn::None, true, false, false},
     {"rvdamp", "Reverb Damp", Kind::Int, 0, 127, 20, nullptr, 0, Disp::Unsigned, Src::Rec, 268, 0, 0, Fn::None, true, false, false},
     {"rvtype", "Reverb Type", Kind::Choice, 0, 15, 9, kCh_rvtype, 16, Disp::Choice, Src::RecBits, 269, 3, 15, Fn::None, true, false, false},
     {"rver", "Early Refl", Kind::Choice, 0, 7, 6, kCh_rver, 8, Disp::Choice, Src::RecBits, 269, 0, 7, Fn::None, true, false, false},
-    {"pan", "Pan", Kind::Int, 0, 127, 62, nullptr, 0, Disp::Bipolar, Src::Rec, 261, 0, 0, Fn::None, true, false, false},
+    {"pan", "Pan", Kind::Int, 0, 127, 64, nullptr, 0, Disp::Bipolar, Src::Rec, 261, 0, 0, Fn::None, true, false, false},
     {"pantype", "Pan Type", Kind::Choice, 0, 3, 0, kCh_pantype, 4, Disp::Choice, Src::Rec, 264, 55, 0, Fn::None, true, false, false},
     {"panspd", "Pan Speed", Kind::Int, 0, 127, 34, nullptr, 0, Disp::Unsigned, Src::Rec, 262, 0, 0, Fn::None, true, false, false},
     {"pandep", "Pan Depth", Kind::Int, 0, 127, 0, nullptr, 0, Disp::Unsigned, Src::Rec, 263, 0, 0, Fn::None, true, false, false},
@@ -730,12 +735,16 @@ static const ParamDef kParams[kNumParams] = {
     {"progup", "Prog +", Kind::Bool, 0, 1, 0, nullptr, 0, Disp::Choice, Src::None, 0, 0, 0, Fn::None, true, true, false},
     {"bankdn", "Bank -", Kind::Bool, 0, 1, 0, nullptr, 0, Disp::Choice, Src::None, 0, 0, 0, Fn::None, true, true, false},
     {"bankup", "Bank +", Kind::Bool, 0, 1, 0, nullptr, 0, Disp::Choice, Src::None, 0, 0, 0, Fn::None, true, true, false},
-    {"uiopen", "Open List", Kind::Choice, 0, 24, 0, kCh_uiopen, 25, Disp::Choice, Src::None, 0, 0, 0, Fn::None, true, true, false},
+    {"uiopen", "Open List", Kind::Choice, 0, 25, 0, kCh_uiopen, 26, Disp::Choice, Src::None, 0, 0, 0, Fn::None, true, true, false},
+    {"pansync", "Pan Sync", Kind::Choice, 0, 34, 0, kCh_pansync, 35, Disp::Choice, Src::None, 0, 0, 0, Fn::None, true, false, false},
+    {"panfx", "Pan Effects", Kind::Bool, 0, 1, 0, nullptr, 0, Disp::Choice, Src::None, 0, 0, 0, Fn::None, true, false, false},
+    {"outbal", "Balance", Kind::Int, 0, 127, 64, nullptr, 0, Disp::Bipolar, Src::None, 0, 0, 0, Fn::None, true, true, false},
+    {"outwidth", "Output Width", Kind::Int, 0, 200, 100, nullptr, 0, Disp::Number, Src::None, 0, 0, 0, Fn::None, true, true, false},
 };
 
 // Pick-lists drawn by the skin: Open List = k + 1 shows the list of kMenuParam[k]
-constexpr int kNumMenus = 24;
-static const int kMenuParam[kNumMenus] = {P_FTYPE, P_L1SYNC, P_L1DSYNC, P_L1DMODE, P_L2SYNC, P_L2DSYNC, P_L2DMODE, P_ARPBANK, P_ARPVEL, P_ARPQUANT, P_ARPLTYPE, P_GLIDE, P_PORTYPE, P_PORMODE, P_POLYMODE, P_OSCMODE, P_FXCFG, P_COMBSYNC, P_CHSYNC, P_CHWMODE, P_DLSYNC, P_DLRATIO, P_RVTYPE, P_RVER};
+constexpr int kNumMenus = 25;
+static const int kMenuParam[kNumMenus] = {P_FTYPE, P_L1SYNC, P_L1DSYNC, P_L1DMODE, P_L2SYNC, P_L2DSYNC, P_L2DMODE, P_ARPBANK, P_ARPVEL, P_ARPQUANT, P_ARPLTYPE, P_GLIDE, P_PORTYPE, P_PORMODE, P_POLYMODE, P_OSCMODE, P_FXCFG, P_COMBSYNC, P_CHSYNC, P_CHWMODE, P_DLSYNC, P_DLRATIO, P_RVTYPE, P_RVER, P_PANSYNC};
 
 // Supernova II MIDI CC -> parameter index (-1 = none), from the firmware's CC table
 static const short kCcParam[128] = {-1, -1, -1, -1, 138, 253, -1, 252, 277, -1, 321, 15, 83, 25, 59, 93, 162, 159, 176, 173, 19, 21, 31, 49, 150, 53, 55, 65, 114, 120, 144, 132, -1, 126, 233, 241, 116, 122, 128, 146, 87, 89, 99, 33, 67, 101, 35, 69, 103, 37, 71, 105, 39, 73, 107, 41, 75, 109, 280, 239, 240, 27, 61, 95, -1, -1, 20, 54, 88, 36, 70, 104, 246, 248, 205, 200, 201, 202, 203, 204, 163, 177, 161, 175, 316, 247, 249, 296, 297, 298, 279, 315, 307, 294, 295, 317, 318, -1, -1, -1, -1, 309, 310, 311, 231, 229, 230, 238, 187, 188, 189, 190, 191, 199, 194, 195, 196, 197, 198, 308, -1, -1, -1, -1, -1, -1, -1, -1};
