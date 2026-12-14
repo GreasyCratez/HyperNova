@@ -267,6 +267,11 @@ def main():
         cmd = [sys.executable, os.path.join(tools, "sdk_release.py"), built, "--version", version, "--id", e["id"],
                "--repo", e["repo"], "--license", e["license"], "-o", out]
         extra = list(EXTRA.get(e["id"], []))
+        bench = os.path.join(PROJ, "bench-%s.txt" % e["id"])   # tools/bench.sh -j output from the MPC (docs/RELEASING.md)
+        if not os.path.isfile(bench) and not multi:
+            bench = os.path.join(PROJ, "bench.txt")
+        if os.path.isfile(bench):
+            extra += ["--bench", bench]
         if multi:
             extra += ["--asset-name", stem]
         if extra:
