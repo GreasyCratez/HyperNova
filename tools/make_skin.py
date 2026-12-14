@@ -58,7 +58,7 @@ CELL_H, CELL_HM = K + 47, KM + 28
 # Live text is drawn by the MPC: a font "height" there is the whole line, so digits come out about 0.6 of it.
 # Sizes below were checked on a Key 61 (screen grabs), not only in the previews.
 VAL_FONT, MENU_FONT, VAL_BOX = 24.0, 23.0, 24
-SW, SH, SFR = 60, 280, 72         # envelope slider frame and frame count
+SW, SH, SFR = 60, 280, 58         # envelope slider frame and frame count (58 x 280 px stays under 16384)
 SLW = 88
 OV = {False: (96, 72, 84, 44), True: (76, 62, 66, 36)}     # oval key image w, h and the key itself (large, small)
 ROWS4 = [106, 240, 374, 508]      # knob rows of a four-knob column
