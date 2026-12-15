@@ -228,6 +228,10 @@ hardware, Akai Professional or inMusic.
 
 ## Changes
 
+**0.2.1**
+
+* Skin only: the envelope sliders use fewer animation frames, so the skin image stays under the 16384 px size limit. Sound, parameters and programs unchanged.
+
 **0.2.0**
 
 * Centered Init, corrected the pan endpoints, and adjusted stereo reverb and rotary returns.
