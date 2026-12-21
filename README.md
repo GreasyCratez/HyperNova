@@ -195,9 +195,11 @@ From [tested.json](tested.json):
 | Version | Device | MPC OS | Date |
 |---|---|---|---|
 | 0.1.5 | MPC Key 61 | 3.10.1.12 | 2026-12-05 |
+| 0.2.0 | MPC Key 61 | 3.10.1.12 | 2026-12-14 |
+| 0.2.1 | MPC Key 61 | 3.10.1.12 | 2026-12-14 |
 
 Version 0.2.0 passed desktop DSP and ROM tests, Akai SDK validation, and the host simulator. Windows editor
-snapshots cover all 21 tabs. Hardware testing for 0.2.0 is pending.
+snapshots cover all 21 tabs. 0.2.0 and 0.2.1 were tested on the MPC Key 61. 0.2.2 only adds the Sounds mode tile and Track Edit icon to 0.2.1 and has not been on an MPC itself.
 
 ## Build from source
 
@@ -227,6 +229,10 @@ Supernova is a trademark of its owner. HyperNova is not affiliated with or endor
 hardware, Akai Professional or inMusic.
 
 ## Changes
+
+**0.2.2**
+
+* Sounds mode tile and Track Edit icon added. Sound, parameters and Q-Links unchanged.
 
 **0.2.1**
 
