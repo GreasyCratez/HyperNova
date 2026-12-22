@@ -22,9 +22,14 @@
 #include <dirent.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#else
+#include "win_files.h"
 #endif
 
 namespace hn {
+#if defined(_WIN32)
+using namespace winfs;
+#endif
 
 constexpr int kRecSize = 286, kExtSize = 88, kNumProg = 512, kNumDrum = 200;
 constexpr uint32_t kProgBase = 0x80000, kExtBase = 0xC0000, kDrumBase = 0xE9000, kImageSize = 1u << 20;
@@ -541,7 +546,6 @@ inline bool endsWithCI(const std::string& s, const char* suf)
 
 inline void listCandidates(const std::string& dir, std::vector<std::string>& out, size_t maxN)
 {
-#if !defined(_WIN32)
     DIR* d = opendir(dir.c_str());
     if (!d) return;
     while (dirent* e = readdir(d))
@@ -556,17 +560,19 @@ inline void listCandidates(const std::string& dir, std::vector<std::string>& out
         if (!dup) out.push_back(full);
     }
     closedir(d);
-#else
-    (void)dir; (void)out; (void)maxN;
-#endif
 }
 
 // The drive a plugin folder sits on: <drive>/VST2 Plugins/<plugin folder>
 inline std::string driveOf(const std::string& pluginFolder)
 {
+#if defined(_WIN32)
+    (void)pluginFolder;
+    return winfs::documents();                                       // Program Files cannot be written
+#else
     std::string drive = pluginFolder;
     for (int up = 0; up < 2; ++up) { size_t k = drive.find_last_of('/'); if (k != std::string::npos && k > 0) drive.resize(k); }
     return drive;
+#endif
 }
 
 inline std::vector<std::string> scanRomFiles(const std::string& pluginFolder, size_t maxN = 16)
@@ -575,7 +581,9 @@ inline std::vector<std::string> scanRomFiles(const std::string& pluginFolder, si
     const std::string drive = driveOf(pluginFolder);
     listCandidates(pluginFolder + "/ROM", out, maxN);
     listCandidates(pluginFolder, out, maxN);
+#if !defined(_WIN32)                                                 // (Windows: only Documents/ROMs, not all of Documents)
     listCandidates(drive, out, maxN);
+#endif
     listCandidates(drive + "/ROMs", out, maxN);
     listCandidates(drive + "/ROM", out, maxN);
 #if !defined(_WIN32)
@@ -609,13 +617,9 @@ inline std::vector<std::string> scanRomFiles(const std::string& pluginFolder, si
 
 inline bool makeDir(const std::string& p)
 {
-#if !defined(_WIN32)
     if (mkdir(p.c_str(), 0775) == 0) return true;
     if (DIR* d = opendir(p.c_str())) { closedir(d); return true; }
     return false;
-#else
-    (void)p; return false;
-#endif
 }
 
 } // namespace hn

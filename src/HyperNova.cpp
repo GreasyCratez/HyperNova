@@ -401,7 +401,9 @@ private:
                     {
                         updateStatus(msg);
                         notifyHostParameterChanged(P_ROMSTAT);
+#if !defined(_WIN32)
                         msg = writePresets();
+#endif
                     }
                 }
             }
@@ -499,18 +501,20 @@ private:
     // MPC preset files, one folder per bank (the MPC's preset menu lists only a plugin's first 128 programs)
     bool presetsPresent() const
     {
+#if defined(_WIN32)
+        return true;                                                 // .xpl preset files are for the MPC only
+#else
         std::FILE* f = std::fopen((presetDir_ + "/.hypernova-presets").c_str(), "rb");
         if (!f) return false;
         int n = 0;
         bool ok = std::fscanf(f, "%d", &n) == 1 && n == banks_.flatCount();
         std::fclose(f);
         if (!ok) return false;
-#if !defined(_WIN32)
         DIR* d = opendir((presetDir_ + "/" + bankFolder(0)).c_str());
         if (!d) return false;
         closedir(d);
-#endif
         return true;
+#endif
     }
 
     std::string writePresets()
