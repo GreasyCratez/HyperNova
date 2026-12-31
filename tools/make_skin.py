@@ -234,7 +234,8 @@ class Lay:
         self.w.append(dict(kind="status", param=pid, x=x, y=y, w=w, h=h, size=size))
 
     def push(self, pid, x, y, w, h, text):
-        self.w.append(dict(kind="push", param=pid, x=x, y=y, w=w, h=h, text=text))
+        self.w.append(dict(kind="push", param=pid, x=x, y=y, w=w, h=h, text=text, qlink=pid in self.q,
+                           cx=x + w // 2, cy=y + h // 2))
 
 
 def bounds(wd):

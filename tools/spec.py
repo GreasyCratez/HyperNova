@@ -386,7 +386,7 @@ PAGES = [
     dict(key="PROGRAM", tab="ARP", title="Arpeggiator", dir="Row", lay="arp",
          groups=[("clock", ["arpsync", "arpgate", "arpbpm"])]),
     dict(key="PROGRAM", tab="ROM", title="ROM import", dir="Row", lay="rom",
-         groups=[("ROM", ["romfile", "volume"])]),
+         groups=[("ROM", ["romfile", "volume"]), ("Import", ["import"])]),
     _osc_page(1), _osc_page(2), _osc_page(3),
     dict(key="OSC", tab="MIXER", title="Mixer", dir="Row", lay="mixer",
          groups=[("mixer", ["mix_o1", "mix_o2", "mix_o3", "mix_nz"]),

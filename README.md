@@ -40,7 +40,7 @@ are its packages.
 ## Import your ROM (one time)
 
 1. Copy your EPROM images (`.zip`, or the 1 MB `.bin` files) into the `ROMs` folder of a drive, the drive root, or
-   `ROM/` in the plugin folder.
+   `Content/Banks` (or `ROM/`) in the plugin folder. An update replaces the plugin folder, so keep a copy.
 2. Push PROGRAM three times to show the ROM page.
 3. Turn **rom file** (Q-Link 1) to the file.
 4. Touch **import rom**.
@@ -230,6 +230,10 @@ Supernova is a trademark of its owner. HyperNova is not affiliated with or endor
 hardware, Akai Professional or inMusic.
 
 ## Changes
+
+**0.2.3**
+
+* A ROM can also go in `Content/Banks` in the plugin folder. **import rom** is on a Q-Link too, so it works without a touch screen. Tested on the MPC Key 61 (MPC OS 3.11.0.12).
 
 **0.2.2**
 

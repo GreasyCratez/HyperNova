@@ -580,6 +580,8 @@ inline std::vector<std::string> scanRomFiles(const std::string& pluginFolder, si
     std::vector<std::string> out;
     const std::string drive = driveOf(pluginFolder);
     listCandidates(pluginFolder + "/ROM", out, maxN);
+    listCandidates(pluginFolder + "/Content/Banks", out, maxN);         // the GreasyCratez standard place (gc_banks, handbook)
+    listCandidates(pluginFolder + "/Banks", out, maxN);
     listCandidates(pluginFolder, out, maxN);
 #if !defined(_WIN32)                                                 // (Windows: only Documents/ROMs, not all of Documents)
     listCandidates(drive, out, maxN);
